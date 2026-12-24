@@ -1,0 +1,21 @@
+services:
+  relayforge:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      API_KEY: ${API_KEY:-relayforge-local-preview-only}
+      SOURCES: ${SOURCES:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      PREVIEW: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 80

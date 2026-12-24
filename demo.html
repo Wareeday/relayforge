@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RelayForge | Local console</title>
+<style>
+*{box-sizing:border-box}body{background:#101a22;color:#edf7fa;font:16px/1.5 system-ui;margin:5vh auto;width:min(92%,940px)}
+header{color:#82e7c0;letter-spacing:.18em;font:700 13px monospace}h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.05em;margin:.2em 0}h2{font-size:19px}
+section{background:#192934;border:1px solid #314655;padding:20px;border-radius:14px}main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin:20px 0}
+input,textarea,pre{display:block;width:100%;background:#0c151d;border:1px solid #415969;border-radius:7px;color:#cee3ef;padding:12px;margin:9px 0;font:14px/1.55 monospace}textarea{height:120px}pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:110px}
+button{border:0;border-radius:7px;padding:11px 14px;margin:4px 3px 0 0;background:#91edca;color:#0b2925;font-weight:700;cursor:pointer}button:hover{background:white}p,label{color:#aac2d0}
+</style>
+<body data-preview="PREVIEW_FLAG"><header>RELAYFORGE / LOCAL CONSOLE</header>
+<h1>Trace an AI workflow</h1>
+<p>Send sample data through the Go gateway and inspect the Rust worker’s response.</p>
+<label>API key<input id="key" type="password" autocomplete="off" placeholder="Enter your API key"></label>
+<main>
+<section><h2>01 &nbsp; Telemetry</h2><label>Event message<textarea id="msg">Contact ops@example.org about the slow request.</textarea></label>
+<p>Sample request · 320 tokens · 6,400 ms</p>
+<button id="send">Mask and analyze</button><button id="stats">View totals</button></section>
+<section><h2>02 &nbsp; Document search</h2><label>Policy document<textarea id="doc">Returns are accepted within 30 days. Refunds take five business days.</textarea></label>
+<label>Question<input id="question" value="How long do refunds take?"></label>
+<button id="index">Index policy</button><button id="ask">Ask</button></section></main>
+<section><h2>03 &nbsp; Agent sandbox</h2><p id="note">Run a Python step and pass its result to JavaScript. Expected result is 42.</p><button id="run">Run workflow</button></section>
+<h2>API response</h2><pre id="out" aria-live="polite">Choose an action above. Index the policy before asking a question.</pre>
+<script>
+const el=id=>document.getElementById(id)
+async function call(path,data){
+ el('out').textContent='Working…'
+ try{
+ const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+el('key').value,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ el('out').textContent=r.status+' /'+path+'\n'+JSON.stringify(await r.json(),null,2)
+ }catch(e){el('out').textContent=e.message}
+}
+el('send').onclick=()=>call('events',[{message:el('msg').value,tokens:320,latency_ms:6400}])
+el('stats').onclick=()=>call('stats')
+el('index').onclick=()=>call('documents',{id:'policy',text:el('doc').value})
+el('ask').onclick=()=>call('ask',{query:el('question').value})
+el('run').onclick=()=>call('workflow',{input:20,steps:[{language:'python',code:'import json,sys; print(json.load(sys.stdin)+1)'},{language:'javascript',code:"console.log(JSON.parse(require('fs').readFileSync(0,'utf8'))*2)"}]})
+if(document.body.dataset.preview==='1'){
+ el('key').value='relayforge-local-preview-only'
+ el('note').textContent='The Compose preview has no container runtime access. Use the native setup in the README to run Python and JavaScript.'
+ el('run').hidden=true
+}
+</script></html>

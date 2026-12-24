@@ -1,0 +1,24 @@
+name: Integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - run: cargo fmt --check && cargo test --locked && cargo build --release --locked
+      - run: go vet ./... && go test -race ./...
+      - run: docker pull python:3.12-alpine && docker pull node:22-alpine
+      - run: LIVE_DOCKER=1 go test -v -run TestSandbox
+      - run: docker compose up -d --build
+      - run: |
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8080/health
+          API_KEY=relayforge-local-preview-only python3 scripts/load.py
+      - if: always()
+        run: docker compose down

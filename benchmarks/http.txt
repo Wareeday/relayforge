@@ -1,0 +1,1 @@
+48 requests, 4 clients, 0.702 s, 68.34 requests/s, 6834.0 events/s, p50 54.47 ms, p95 79.56 ms

@@ -1,0 +1,12 @@
+goos: linux
+goarch: amd64
+pkg: relayforge
+cpu: AMD EPYC 7763 64-Core Processor
+BenchmarkBatch-9   	     148	  26148704 ns/op	      3824 events/s	  125066 B/op	     347 allocs/op
+BenchmarkBatch-9   	     126	  24893524 ns/op	      4017 events/s	  125337 B/op	     347 allocs/op
+BenchmarkBatch-9   	      76	  30755630 ns/op	      3251 events/s	  125061 B/op	     347 allocs/op
+BenchmarkAsk-9     	     100	  20326767 ns/op	        49.20 queries/s	  119043 B/op	     162 allocs/op
+BenchmarkAsk-9     	     325	   9486404 ns/op	       105.4 queries/s	  116071 B/op	     160 allocs/op
+BenchmarkAsk-9     	     156	  13685674 ns/op	        73.07 queries/s	  113841 B/op	     160 allocs/op
+PASS
+ok  	relayforge	22.647s
