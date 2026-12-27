@@ -145,7 +145,11 @@ func (s *service) workflow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, st := range req.Steps {
-		if (st.Language != "python" && st.Language != "javascript") || len(st.Code) == 0 || len(st.Code) > 16000 || strings.ContainsRune(st.Code, 0) {
+		if strings.TrimSpace(st.Code) == "" {
+			fail(w, 400, "workflow step code must not be blank")
+			return
+		}
+		if (st.Language != "python" && st.Language != "javascript") || len(st.Code) > 16000 || strings.ContainsRune(st.Code, 0) {
 			fail(w, 400, "invalid step")
 			return
 		}
@@ -188,6 +192,12 @@ func (s *service) events(w http.ResponseWriter, r *http.Request) {
 	if len(batch) == 0 || len(batch) > 1000 {
 		fail(w, 400, "expected 1 to 1000 events")
 		return
+	}
+	for _, e := range batch {
+		if strings.TrimSpace(e.Message) == "" {
+			fail(w, 400, "event message must not be blank")
+			return
+		}
 	}
 	var out []struct {
 		event

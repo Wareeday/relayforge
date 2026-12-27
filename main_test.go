@@ -128,7 +128,7 @@ func TestWorkflowBridge(t *testing.T) {
 test "$1" = run || exit 1
 payload=$(cat)
 case "$payload" in
- *'"input":20'*) echo '{"output":21}' ;;
+ *'"code":"  first  "'*'"input":20'*) echo '{"output":21}' ;;
  *'"input":21'*) echo '{"output":42}' ;;
  *) exit 1 ;;
 esac
@@ -137,5 +137,30 @@ esac
 		t.Fatal(err)
 	}
 	t.Setenv("WORKER", fake)
-	check(t, newService("test"), "/workflow", `{"input":20,"steps":[{"language":"python","code":"first"},{"language":"javascript","code":"second"}]}`, "\"output\":42")
+	check(t, newService("test"), "/workflow", `{"input":20,"steps":[{"language":"python","code":"  first  "},{"language":"javascript","code":"second"}]}`, "\"output\":42")
+}
+
+func TestRejectBlankContentBeforeCallingWorker(t *testing.T) {
+	t.Setenv("WORKER", t.TempDir()+"/missing")
+	s := newService("test")
+	for _, blank := range []string{"", "  ", "\t\n", "\u2003"} {
+		workflow, _ := json.Marshal(map[string][]step{"steps": {
+			{Language: "python", Code: "print(1)"},
+			{Language: "javascript", Code: blank},
+		}})
+		events, _ := json.Marshal([]event{{Message: "ready"}, {Message: blank}})
+		for _, tc := range []struct {
+			path  string
+			body  []byte
+			field string
+		}{
+			{"/workflow", workflow, "code"},
+			{"/events", events, "message"},
+		} {
+			w := call(s, tc.path, string(tc.body))
+			if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), tc.field) {
+				t.Errorf("%s with %q: got %d %s", tc.path, blank, w.Code, w.Body.String())
+			}
+		}
+	}
 }
